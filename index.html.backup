@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EXODASH - Sistema</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!-- ===== LOGIN ===== -->
+    <div class="login-overlay" id="loginOverlay">
+        <div class="login-card">
+            <div class="logo">EXODASH</div>
+            <div class="sub">Sistema de Inteligência Automotiva</div>
+            <div class="input-group">
+                <i class="bi bi-envelope"></i>
+                <input type="email" id="loginEmail" placeholder="E-mail" autocomplete="off">
+            </div>
+            <div class="input-group">
+                <i class="bi bi-lock"></i>
+                <input type="password" id="loginPassword" placeholder="Senha" autocomplete="off">
+            </div>
+            <button class="btn" id="loginBtn">Acessar</button>
+            <p id="loginError" class="error"></p>
+            <p class="footer">BY ALEX P. ✦ v2.3.4</p>
+        </div>
+    </div>
+
+    <!-- ===== APP ===== -->
+    <div id="app" style="display:none;">
+        <!-- ===== HOME ===== -->
+        <div id="pageHome" class="app-container visible">
+            <div class="top-bar">
+                <div></div>
+                <div class="user">
+                    <span class="email" id="userEmailHome">carregando...</span>
+                    <button class="btn-outline" id="logoutBtnHome">Sair</button>
+                </div>
+            </div>
+            <div class="home">
+                <div class="logo-metallic">EXODASH</div>
+                <div class="sub">Sistema de Inteligência Automotiva</div>
+                <div class="grid">
+                    <div class="card-entry" data-page="dashboard">
+                        <span class="icon"><i class="bi bi-speedometer2"></i></span>
+                        <div class="name">Dashboard</div>
+                        <div class="desc">Status do sistema e usuários</div>
+                    </div>
+                    <div class="card-entry" data-page="boss">
+                        <span class="icon"><i class="bi bi-cpu"></i></span>
+                        <div class="name">BOSS</div>
+                        <div class="desc">Assistente e diagnóstico</div>
+                    </div>
+                    <div class="card-entry" data-page="cotas">
+                        <span class="icon"><i class="bi bi-coin"></i></span>
+                        <div class="name">Cotas</div>
+                        <div class="desc">Gastos Firebase + DeepSeek</div>
+                    </div>
+                    <div class="card-entry" data-page="monitor">
+                        <span class="icon"><i class="bi bi-people"></i></span>
+                        <div class="name">Monitor</div>
+                        <div class="desc">Usuários conectados</div>
+                    </div>
+                    <div class="card-entry" data-page="emulador">
+                        <span class="icon"><i class="bi bi-phone"></i></span>
+                        <div class="name">Emulador</div>
+                        <div class="desc">Interface EXODASH</div>
+                    </div>
+                    <div class="card-entry" data-page="apks">
+                        <span class="icon"><i class="bi bi-box"></i></span>
+                        <div class="name">APKs</div>
+                        <div class="desc">Download das versões</div>
+                    </div>
+                </div>
+                <div style="margin-top:2rem; font-size:0.6rem; color:rgba(255,255,255,0.04); letter-spacing:1px;">
+                    BY ALEX P.
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== PÁGINAS DINÂMICAS ===== -->
+        <div id="pageContent" class="app-container"></div>
+    </div>
+
+    <script src="js/main.js"></script>
+</body>
+</html>

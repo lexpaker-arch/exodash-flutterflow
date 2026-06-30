@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EXODASH</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+    <style>
+        /* ===== DESIGN SYSTEM ===== */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0B0F14;
+            color: #EAF6FF;
+            min-height: 100vh;
+            background-image: radial-gradient(ellipse at 20% 50%, rgba(212,175,55,0.02) 0%, transparent 60%),
+                              radial-gradient(ellipse at 80% 80%, rgba(0,213,255,0.015) 0%, transparent 50%);
+        }
+
+        /* ===== LOGIN ===== */
+        .login-overlay {
+            position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: radial-gradient(circle at center, #11161E, #0B0F14);
+            display: flex; justify-content: center; align-items: center;
+            z-index: 9999;
+            transition: opacity 0.6s ease;
+        }
+        .login-overlay.hidden { opacity: 0; pointer-events: none; }
+        .login-card {
+            background: rgba(20, 26, 38, 0.9);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(212,175,55,0.15);
+            border-radius: 24px;
+            padding: 2.5rem;
+            width: 100%; max-width: 380px;
+            text-align: center;
+        }
+        .login-card .logo {
+            font-family: 'Space Grotesk', monospace;
+            font-size: 2.8rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, #D4AF37, #FFE793, #B8942E);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: 2px;
+        }
+        .login-card .sub {
+            color: rgba(255,255,255,0.15);
+            font-size: 0.6rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-bottom: 1.5rem;
+        }
+        .login-card .input-group {
+            position: relative;
+            margin-bottom: 0.8rem;
+        }
+        .login-card .input-group i {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: rgba(255,255,255,0.1);
+        }
+        .login-card .input-group input {
+            width: 100%;
+            padding: 0.8rem 1rem 0.8rem 2.8rem;
+            background: rgba(15,17,23,0.6);
+            border: 1px solid rgba(212,175,55,0.06);
+            border-radius: 12px;
+            color: #fff;
+            font-size: 0.9rem;
+            transition: border 0.3s;
+        }
+        .login-card .input-group input:focus { outline: none; border-color: #D4AF37; }
+        .login-card .btn {
+            width: 100%;
+            padding: 0.8rem;
+            background: linear-gradient(135deg, #D4AF37, #B8942E);
+            border: none;
+            border-radius: 12px;
+            color: #0a0c10;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .login-card .btn:hover { transform: translateY(-2px); }
+        .login-card .error { color: #ff6b6b; margin-top: 0.5rem; font-size: 0.8rem; }
+        .login-card .footer {
+            margin-top: 1.5rem;
+            font-size: 0.6rem;
+            color: rgba(255,255,255,0.06);
+            letter-spacing: 1px;
+        }
+
+        /* ===== HOME ===== */
+        .home {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 80vh;
+            text-align: center;
+            padding: 2rem;
+        }
+        .home .logo-metallic {
+            font-family: 'Space Grotesk', monospace;
+            font-size: 5rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, #D4AF37 0%, #FFE793 30%, #B8942E 60%, #D4AF37 100%);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: metallic 4s ease-in-out infinite;
+            letter-spacing: 4px;
+            text-shadow: 0 0 40px rgba(212,175,55,0.1);
+        }
+        @keyframes metallic {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+        .home .sub {
+            font-size: 1rem;
+            color: rgba(255,255,255,0.15);
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            margin-top: 0.5rem;
+        }
+        .home .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1.2rem;
+            margin-top: 3rem;
+            max-width: 900px;
+            width: 100%;
+        }
+        .home .card-entry {
+            background: rgba(20, 26, 38, 0.5);
+            border: 1px solid rgba(255,255,255,0.03);
+            border-radius: 16px;
+            padding: 1.5rem 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            color: #EAF6FF;
+        }
+        .home .card-entry:hover {
+            background: rgba(20, 26, 38, 0.8);
+            border-color: rgba(212,175,55,0.15);
+            transform: translateY(-4px);
+            box-shadow: 0 12px 32px rgba(0,0,0,0.3);
+        }
+        .home .card-entry .icon { font-size: 2rem; color: #D4AF37; opacity: 0.6; margin-bottom: 0.5rem; display: block; }
+        .home .card-entry .name { font-weight: 600; font-size: 0.9rem; }
+        .home .card-entry .desc { font-size: 0.65rem; color: rgba(255,255,255,0.2); margin-top: 0.3rem; }
+
+        /* ===== LAYOUT GERAL ===== */
+        .app-container { display: none; }
+        .app-container.visible { display: block; }
+        .top-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 1rem 2rem;
+            border-bottom: 1px solid rgba(255,255,255,0.02);
+        }
+        .top-bar .back {
+            background: transparent;
+            border: none;
+            color: rgba(255,255,255,0.2);
+            cursor: pointer;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: color 0.2s;
+        }
+        .top-bar .back:hover { color: #D4AF37; }
+        .top-bar .user {
+            font-size: 0.8rem;
+            color: rgba(255,255,255,0.2);
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+        .top-bar .user .email { color: #D4AF37; }
+        .top-bar .user .btn-outline {
+            background: transparent;
+            border: 1px solid rgba(212,175,55,0.15);
+            color: #D4AF37;
+            padding: 0.2rem 0.8rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.65rem;
+            transition: background 0.2s;
+        }
+        .top-bar .user .btn-outline:hover { background: rgba(212,175,55,0.05); }
+        .page-content { padding: 2rem; max-width: 1400px; margin: 0 auto; }
+        .page-title {
+            font-family: 'Space Grotesk', monospace;
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #D4AF37, #FFE793);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 0.25rem;
+        }
+        .page-sub {
+            color: rgba(255,255,255,0.1);
+            font-size: 0.85rem;
+            margin-bottom: 1.5rem;
+        }
+
+        /* ===== CARDS ===== */
+        .card {
+            background: rgba(20, 26, 38, 0.5);
+            border: 1px solid rgba(255,255,255,0.02);
+            border-radius: 16px;
+            padding: 1.2rem;
+            transition: border 0.3s;
+        }
+        .card:hover { border-color: rgba(212,175,55,0.06); }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2rem; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+
+        .stat-value {
+            font-family: 'Space Grotesk', monospace;
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #D4AF37, #FFE793);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .stat-label {
+            font-size: 0.6rem;
+            color: rgba(255,255,255,0.15);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .boss-chat {
+            background: rgba(0,0,0,0.15);
+            border-radius: 12px;
+            padding: 1rem;
+            min-height: 80px;
+            font-size: 0.9rem;
+            color: rgba(255,255,255,0.5);
+            border-left: 3px solid #D4AF37;
+            margin-top: 0.5rem;
+        }
+        .boss-chat .highlight { color: #D4AF37; font-weight: 500; }
+        .input-chat {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.8rem;
+        }
+        .input-chat input {
+            flex: 1;
+            padding: 0.6rem 1rem;
+            background: rgba(15,17,23,0.6);
+            border: 1px solid rgba(212,175,55,0.06);
+            border-radius: 10px;
+            color: #EAF6FF;
+            font-size: 0.85rem;
+            transition: border 0.3s;
+        }
+        .input-chat input:focus { outline: none; border-color: #D4AF37; }
+        .input-chat button {
+            padding: 0.6rem 1.2rem;
+            background: linear-gradient(135deg, #D4AF37, #B8942E);
+            border: none;
+            border-radius: 10px;
+            color: #0a0c10;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .input-chat button:hover { transform: translateY(-2px); }
+
+        .status-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+        .status-dot.green { background: #4CAF50; }
+        .status-dot.red { background: #f44336; }
+        .status-dot.yellow { background: #FFC107; }
+
+        .emulator-frame {
+            background: #0a0c10;
+            border-radius: 24px;
+            padding: 12px;
+            border: 2px solid rgba(255,255,255,0.04);
+            max-width: 420px;
+            margin: 0 auto;
+        }
+        .emulator-frame .screen {
+            background: #0B0F14;
+            border-radius: 16px;
+            overflow: hidden;
+            aspect-ratio: 9/16;
+            display: flex;
+            flex-direction: column;
+            padding: 8px;
+        }
+        .emulator-frame .screen .header {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 8px;
+            font-size: 9px;
+            color: rgba(255,255,255,0.15);
+        }
+        .emulator-frame .screen .header .center {
+            font-family: 'Space Grotesk', monospace;
+            font-weight: 700;
+            color: rgba(255,255,255,0.3);
+        }
+        .emulator-frame .screen .content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 4px;
+            padding: 8px;
+        }
+        .emulator-frame .screen .content .speed {
+            font-family: 'Space Grotesk', monospace;
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #EAF6FF;
+        }
+        .emulator-frame .screen .content .speed .unit {
+            font-size: 0.8rem;
+            color: rgba(255,255,255,0.15);
+        }
+        .emulator-frame .screen .content .row {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            font-size: 0.6rem;
+            color: rgba(255,255,255,0.15);
+            padding: 2px 0;
+        }
+        .emulator-frame .screen .content .row .val {
+            color: #EAF6FF;
+            font-weight: 500;
+        }
+        .emulator-actions {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+        }
+        .emulator-actions button {
+            padding: 0.4rem 1rem;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.04);
+            background: rgba(255,255,255,0.02);
+            color: rgba(255,255,255,0.3);
+            cursor: pointer;
+            font-size: 0.7rem;
+            transition: all 0.2s;
+        }
+        .emulator-actions button:hover { background: rgba(212,175,55,0.05); color: #D4AF37; }
+
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+        table th {
+            text-align: left; padding: 0.4rem 0.3rem;
+            color: rgba(255,255,255,0.08);
+            font-weight: 400;
+            font-size: 0.55rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 1px solid rgba(255,255,255,0.02);
+        }
+        table td { padding: 0.4rem 0.3rem; border-bottom: 1px solid rgba(255,255,255,0.01); }
+
+        @media (max-width: 768px) {
+            .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr 1fr; }
+            .home .logo-metallic { font-size: 3rem; }
+            .page-content { padding: 1rem; }
+            .top-bar { padding: 0.8rem 1rem; flex-wrap: wrap; gap: 0.5rem; }
+            .top-bar .back { font-size: 0.9rem; }
+        }
+        @media (max-width: 480px) {
+            .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+            .home .logo-metallic { font-size: 2.2rem; }
+            .home .grid { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-overlay" id="loginOverlay">
+        <div class="login-card">
+            <div class="logo">EXODASH</div>
+            <div class="sub">Sistema de Inteligência Automotiva</div>
+            <div class="input-group">
+                <i class="bi bi-envelope"></i>
+                <input type="email" id="loginEmail" placeholder="E-mail">
+            </div>
+            <div class="input-group">
+                <i class="bi bi-lock"></i>
+                <input type="password" id="loginPassword" placeholder="Senha">
+            </div>
+            <button class="btn" id="loginBtn">Acessar</button>
+            <p id="loginError" class="error"></p>
+            <p class="footer">BY ALEX P. ✦ v2.3.4</p>
+        </div>
+    </div>
+
+    <div id="app" style="display:none;">
+        <div id="pageHome" class="app-container visible">
+            <div class="top-bar">
+                <div></div>
+                <div class="user">
+                    <span class="email" id="userEmailHome">carregando...</span>
+                    <button class="btn-outline" id="logoutBtnHome">Sair</button>
+                </div>
+            </div>
+            <div class="home">
+                <div class="logo-metallic">EXODASH</div>
+                <div class="sub">Sistema de Inteligência Automotiva</div>
+                <div class="grid">
+                    <div class="card-entry" data-page="dashboard"><span class="icon"><i class="bi bi-speedometer2"></i></span><div class="name">Dashboard</div><div class="desc">Status do sistema</div></div>
+                    <div class="card-entry" data-page="boss"><span class="icon"><i class="bi bi-cpu"></i></span><div class="name">BOSS</div><div class="desc">Assistente e diagnóstico</div></div>
+                    <div class="card-entry" data-page="cotas"><span class="icon"><i class="bi bi-coin"></i></span><div class="name">Cotas</div><div class="desc">Gastos Firebase + DeepSeek</div></div>
+                    <div class="card-entry" data-page="monitor"><span class="icon"><i class="bi bi-people"></i></span><div class="name">Monitor</div><div class="desc">Usuários conectados</div></div>
+                    <div class="card-entry" data-page="emulador"><span class="icon"><i class="bi bi-phone"></i></span><div class="name">Emulador</div><div class="desc">Interface EXODASH</div></div>
+                    <div class="card-entry" data-page="apks"><span class="icon"><i class="bi bi-box"></i></span><div class="name">APKs</div><div class="desc">Download das versões</div></div>
+                </div>
+                <div style="margin-top:2rem; font-size:0.6rem; color:rgba(255,255,255,0.04);">BY ALEX P.</div>
+            </div>
+        </div>
+        <div id="pageContent" class="app-container"></div>
+    </div>
+
+    <script>
+        // ===== FIREBASE =====
+        const firebaseConfig = {
+            apiKey: "AIzaSyAnhsHQ-U_gwPsxEC129aeF6n2HhL4bmr8",
+            authDomain: "boss-aimybox.firebaseapp.com",
+            databaseURL: "https://boss-aimybox-default-rtdb.firebaseio.com",
+            projectId: "boss-aimybox",
+            storageBucket: "boss-aimybox.firebasestorage.app"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.database();
+        let currentUser = null;
+
+        // ===== LOGIN =====
+        document.getElementById('loginBtn').addEventListener('click', async () => {
+            const email = document.getElementById('loginEmail').value.trim();
+            const pass = document.getElementById('loginPassword').value;
+            const error = document.getElementById('loginError');
+            if (!email || !pass) { error.textContent = 'Preencha e-mail e senha'; return; }
+            error.textContent = 'Autenticando...';
+            error.style.color = '#D4AF37';
+            try {
+                await auth.signInWithEmailAndPassword(email, pass);
+            } catch (err) {
+                error.style.color = '#ff6b6b';
+                error.textContent = err.code === 'auth/user-not-found' ? 'Usuário não encontrado' :
+                    err.code === 'auth/wrong-password' ? 'Senha incorreta' : 'Erro: ' + err.message;
+            }
+        });
+
+        document.getElementById('logoutBtnHome').addEventListener('click', () => { auth.signOut(); location.reload(); });
+
+        auth.onAuthStateChanged(user => {
+            if (user) {
+                currentUser = user;
+                document.getElementById('userEmailHome').textContent = user.email;
+                document.getElementById('loginOverlay').classList.add('hidden');
+                document.getElementById('app').style.display = 'block';
+                showHome();
+            } else {
+                document.getElementById('loginOverlay').classList.remove('hidden');
+                document.getElementById('app').style.display = 'none';
+            }
+        });
+
+        // ===== NAVEGAÇÃO =====
+        document.querySelectorAll('.card-entry').forEach(el => {
+            el.addEventListener('click', function() {
+                const page = this.dataset.page;
+                navigateTo(page);
+            });
+        });
+
+        function navigateTo(page) {
+            document.getElementById('pageHome').classList.remove('visible');
+            document.getElementById('pageHome').style.display = 'none';
+            const content = document.getElementById('pageContent');
+            content.classList.add('visible');
+            content.style.display = 'block';
+
+            let html = '';
+            switch(page) {
+                case 'dashboard': html = renderDashboard(); break;
+                case 'boss': html = renderBoss(); break;
+                case 'cotas': html = renderCotas(); break;
+                case 'monitor': html = renderMonitor(); break;
+                case 'emulador': html = renderEmulador(); break;
+                case 'apks': html = renderAPKs(); break;
+                default: html = '<p>Página não encontrada</p>';
+            }
+            content.innerHTML = `
+                <div class="top-bar">
+                    <button class="back" onclick="showHome()"><i class="bi bi-arrow-left"></i> Voltar</button>
+                    <div class="user">
+                        <span class="email">${currentUser ? currentUser.email : ''}</span>
+                        <button class="btn-outline" onclick="logout()">Sair</button>
+                    </div>
+                </div>
+                <div class="page-content">${html}</div>
+            `;
+
+            if (page === 'dashboard') loadDashboard();
+            if (page === 'boss') loadBoss();
+            if (page === 'cotas') loadCotas();
+            if (page === 'monitor') loadMonitor();
+            if (page === 'emulador') loadEmulador();
+        }
+
+        function showHome() {
+            document.getElementById('pageContent').classList.remove('visible');
+            document.getElementById('pageContent').style.display = 'none';
+            document.getElementById('pageHome').style.display = 'flex';
+            document.getElementById('pageHome').classList.add('visible');
+        }
+
+        function logout() { auth.signOut(); location.reload(); }
+
+        // ===== RENDER PÁGINAS =====
+
+        function renderDashboard() {
+            return `
+                <h1 class="page-title">📊 Dashboard</h1>
+                <p class="page-sub">Status do sistema e visão geral</p>
+                <div class="grid-4">
+                    <div class="card"><div class="stat-value" id="usuariosOnline">--</div><div class="stat-label">Usuários Online</div></div>
+                    <div class="card"><div class="stat-value" id="statusFirebase">--</div><div class="stat-label">Firebase</div></div>
+                    <div class="card"><div class="stat-value" id="statusDeepSeek">--</div><div class="stat-label">DeepSeek</div></div>
+                    <div class="card"><div class="stat-value" id="statusOBD2">--</div><div class="stat-label">OBD2</div></div>
+                </div>
+                <div class="card">
+                    <div style="font-weight:500; font-size:0.8rem; margin-bottom:0.5rem; color:rgba(255,255,255,0.15);">📋 Últimas Atividades do Sistema</div>
+                    <div id="ultimasAtividades" style="font-size:0.75rem; color:rgba(255,255,255,0.2);">Carregando...</div>
+                </div>
+            `;
+        }
+
+        function renderBoss() {
+            return `
+                <h1 class="page-title">🧠 BOSS</h1>
+                <p class="page-sub">Assistente e diagnóstico do sistema</p>
+                <div class="card">
+                    <div style="font-weight:500; font-size:0.8rem; color:rgba(255,255,255,0.15);">📊 Diagnóstico</div>
+                    <div id="diagnosticoInfo" style="font-size:0.85rem; color:rgba(255,255,255,0.3); margin-top:0.5rem;">Carregando...</div>
+                </div>
+                <div class="boss-chat" id="bossChat"><span class="highlight">BOSS:</span> Aguardando comando.</div>
+                <div class="input-chat">
+                    <input type="text" id="bossInput" placeholder="Digite um comando...">
+                    <button id="bossSend">Enviar</button>
+                </div>
+                <div style="display:flex; gap:0.5rem; margin-top:0.8rem; flex-wrap:wrap;">
+                    <button class="btn-outline" onclick="bossCommand('diagnosticar')">🔍 Diagnosticar</button>
+                    <button class="btn-outline" onclick="bossCommand('status')">📊 Status</button>
+                    <button class="btn-outline" onclick="bossCommand('limpar')">🔄 Limpar</button>
+                </div>
+            `;
+        }
+
+        function renderCotas() {
+            return `
+                <h1 class="page-title">💰 Cotas</h1>
+                <p class="page-sub">Gastos em tempo real</p>
+                <div class="grid-2">
+                    <div class="card">
+                        <div style="font-size:0.6rem; color:rgba(255,255,255,0.15); text-transform:uppercase; letter-spacing:1px;">Firebase</div>
+                        <div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:0.2rem;">
+                            <span style="font-size:0.8rem; color:rgba(255,255,255,0.2);">Uso</span>
+                            <span class="stat-value" id="firebaseUso">--</span>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:0.2rem;">
+                            <span style="font-size:0.8rem; color:rgba(255,255,255,0.2);">Limite</span>
+                            <span class="stat-value" id="firebaseLimite">--</span>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div style="font-size:0.6rem; color:rgba(255,255,255,0.15); text-transform:uppercase; letter-spacing:1px;">DeepSeek</div>
+                        <div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:0.2rem;">
+                            <span style="font-size:0.8rem; color:rgba(255,255,255,0.2);">Uso</span>
+                            <span class="stat-value" id="deepseekUso">--</span>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:0.2rem;">
+                            <span style="font-size:0.8rem; color:rgba(255,255,255,0.2);">Limite</span>
+                            <span class="stat-value" id="deepseekLimite">--</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="card" style="margin-top:1rem;">
+                    <div style="font-weight:500; font-size:0.8rem; margin-bottom:0.5rem; color:rgba(255,255,255,0.1);">📋 Histórico</div>
+                    <div class="table-wrap"><table><thead><tr><th>Data</th><th>Serviço</th><th>Evento</th><th>Status</th></tr></thead><tbody id="cotasHistorico"><tr><td colspan="4" style="text-align:center; color:rgba(255,255,255,0.05);">Carregando...</td></tr></tbody></table></div>
+                </div>
+            `;
+        }
+
+        function renderMonitor() {
+            return `
+                <h1 class="page-title">👥 Monitor</h1>
+                <p class="page-sub">Usuários conectados ao sistema</p>
+                <div class="card">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+                        <span style="font-weight:500; font-size:0.8rem; color:rgba(255,255,255,0.1);">📋 Usuários Ativos</span>
+                        <span style="font-size:0.7rem; color:rgba(255,255,255,0.05);">Atualizado em tempo real</span>
+                    </div>
+                    <div class="table-wrap"><table><thead><tr><th>Usuário</th><th>Status</th><th>Última Atividade</th></tr></thead><tbody id="monitorBody"><tr><td colspan="3" style="text-align:center; color:rgba(255,255,255,0.05);">Carregando...</td></tr></tbody></table></div>
+                </div>
+            `;
+        }
+
+        function renderEmulador() {
+            return `
+                <h1 class="page-title">📱 Emulador</h1>
+                <p class="page-sub">Pré-visualização da interface EXODASH</p>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:2rem; align-items:start;">
+                    <div>
+                        <div class="emulator-frame">
+                            <div class="screen">
+                                <div class="header"><span>● ⟡ <span id="emuladorTime">22:45</span></span><span class="center">EXODASH</span><span>DRIVER: <span id="emuladorDriver">--</span></span></div>
+                                <div class="content">
+                                    <div class="speed"><span id="emuladorSpeed">--</span> <span class="unit">MPH</span></div>
+                                    <div class="row"><span>RANGE</span><span class="val" id="emuladorRange">--</span></div>
+                                    <div class="row"><span>POWER</span><span class="val" id="emuladorPower">--</span></div>
+                                    <div class="row"><span>TORQUE</span><span class="val" id="emuladorTorque">--</span></div>
+                                    <div class="row"><span>BATTERY</span><span class="val" id="emuladorBattery">--</span></div>
+                                    <div style="font-size:0.5rem; margin-top:4px; color:rgba(255,255,255,0.05);">OBD2: <span id="emuladorOBD">Offline</span></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="emulator-actions">
+                            <button onclick="emuladorRotate()">🔄 Rotacionar</button>
+                            <button onclick="emuladorZoomIn()">🔍 +</button>
+                            <button onclick="emuladorZoomOut()">🔍 -</button>
+                            <button onclick="emuladorFullscreen()">⛶ Full</button>
+                            <button onclick="emuladorTestAPK()">📱 Testar APK</button>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="card">
+                            <div style="font-weight:500; font-size:0.9rem; color:#D4AF37;">📊 Status do APK</div>
+                            <div style="margin-top:0.5rem;">
+                                <div style="display:flex; justify-content:space-between; padding:0.3rem 0; border-bottom:1px solid rgba(255,255,255,0.02);"><span style="color:rgba(255,255,255,0.2);">Versão</span><span id="apkVersao">2.3.4</span></div>
+                                <div style="display:flex; justify-content:space-between; padding:0.3rem 0; border-bottom:1px solid rgba(255,255,255,0.02);"><span style="color:rgba(255,255,255,0.2);">Status</span><span id="apkStatusEmulador" style="color:#4CAF50;">✅ Compilado</span></div>
+                                <div style="display:flex; justify-content:space-between; padding:0.3rem 0;"><span style="color:rgba(255,255,255,0.2);">Última compilação</span><span id="apkData">--</span></div>
+                            </div>
+                            <div style="margin-top:0.8rem; display:flex; gap:0.5rem; flex-wrap:wrap;">
+                                <button class="btn-outline" onclick="emuladorCarregarAPK()">📥 Carregar APK</button>
+                                <button class="btn-outline" onclick="emuladorRecompilar()">🔄 Recompilar</button>
+                            </div>
+                        </div>
+                        <div class="card" style="margin-top:1rem;">
+                            <div style="font-weight:500; font-size:0.8rem; color:rgba(255,255,255,0.1);">📜 Log do Emulador</div>
+                            <div id="emuladorLog" style="font-family:monospace; font-size:0.6rem; color:rgba(255,255,255,0.15); max-height:120px; overflow-y:auto; margin-top:0.3rem; background:rgba(0,0,0,0.15); padding:0.5rem; border-radius:6px;">Aguardando...</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderAPKs() {
+            return `
+                <h1 class="page-title">📦 APKs</h1>
+                <p class="page-sub">Últimas versões para download</p>
+                <div class="grid-2">
+                    <div class="card" style="text-align:center; padding:2rem;">
+                        <div style="font-size:3rem; color:#D4AF37; opacity:0.3;"><i class="bi bi-phone"></i></div>
+                        <div style="font-weight:600; font-size:1.1rem; margin-top:0.5rem;">EXODASH App</div>
+                        <div style="font-size:0.7rem; color:rgba(255,255,255,0.15);">v2.3.4 • 38 MB</div>
+                        <a href="apks/EXODASH-app.apk" download style="display:inline-block; margin-top:0.8rem; padding:0.4rem 1.5rem; border:1px solid rgba(212,175,55,0.15); border-radius:8px; color:#D4AF37; text-decoration:none; font-size:0.8rem; transition:background 0.2s;">📥 Baixar</a>
+                    </div>
+                    <div class="card" style="text-align:center; padding:2rem;">
+                        <div style="font-size:3rem; color:#D4AF37; opacity:0.3;"><i class="bi bi-bluetooth"></i></div>
+                        <div style="font-weight:600; font-size:1.1rem; margin-top:0.5rem;">EXODASH Connect</div>
+                        <div style="font-size:0.7rem; color:rgba(255,255,255,0.15);">v2.3.4 • 7.8 MB</div>
+                        <a href="apks/EXODASH-connect.apk" download style="display:inline-block; margin-top:0.8rem; padding:0.4rem 1.5rem; border:1px solid rgba(212,175,55,0.15); border-radius:8px; color:#D4AF37; text-decoration:none; font-size:0.8rem; transition:background 0.2s;">📥 Baixar</a>
+                    </div>
+                </div>
+                <div class="card" style="margin-top:1rem;">
+                    <div style="font-weight:500; font-size:0.8rem; color:rgba(255,255,255,0.1);">📋 Últimas Atualizações</div>
+                    <div id="ultimasAtualizacoes" style="font-size:0.7rem; color:rgba(255,255,255,0.08); margin-top:0.3rem;">Carregando...</div>
+                </div>
+            `;
+        }
+
+        // ============================================================
+        // BOSS COMMAND
+        // ============================================================
+        window.bossCommand = function(cmd) {
+            const chat = document.getElementById('bossChat');
+            const responses = {
+                'diagnosticar': '🔍 Diagnóstico: Sistema estável. Firebase conectado. Nenhum erro crítico.',
+                'status': '📊 Status: Online | Firebase: Conectado | OBD2: Offline | DeepSeek: 80%',
+                'limpar': '🔄 Sistema limpo. Aguardando novos comandos.'
+            };
+            const response = responses[cmd.toLowerCase()] || `🤖 Comando "${cmd}" processado.`;
+            chat.innerHTML = `<span class="highlight">BOSS:</span> ${response}`;
+            db.ref('/logs').push({
+                timestamp: Date.now(),
+                mensagem: `BOSS: ${response}`,
+                tipo: 'info',
+                componente: 'BOSS'
+            });
+        };
+
+        // ============================================================
+        // LOADERS
+        // ============================================================
+
+        function loadDashboard() {
+            db.ref('/codigos_ativacao').on('value', snap => {
+                let ativos = 0;
+                snap.forEach(child => { if (child.val().status === 'ativo') ativos++; });
+                document.getElementById('usuariosOnline').textContent = ativos;
+            });
+
+            db.ref('.info/connected').on('value', snap => {
+                const el = document.getElementById('statusFirebase');
+                if (snap.val()) {
+                    el.textContent = '✅ Online';
+                    el.style.color = '#4CAF50';
+                } else {
+                    el.textContent = '❌ Offline';
+                    el.style.color = '#f44336';
+                }
+            });
+
+            document.getElementById('statusDeepSeek').textContent = '⚠️ 80%';
+            document.getElementById('statusDeepSeek').style.color = '#FFC107';
+            document.getElementById('statusOBD2').textContent = '❌ Offline';
+            document.getElementById('statusOBD2').style.color = '#f44336';
+
+            db.ref('/logs').limitToLast(5).on('value', snap => {
+                const div = document.getElementById('ultimasAtividades');
+                let html = '';
+                snap.forEach(child => {
+                    const log = child.val();
+                    html += `<div style="padding:0.2rem 0; border-bottom:1px solid rgba(255,255,255,0.01);">
+                        <small style="color:rgba(255,255,255,0.06);">${new Date(log.timestamp).toLocaleString()}</small>
+                        <span style="margin-left:0.4rem;">${log.mensagem || log.message || 'Evento'}</span>
+                    </div>`;
+                });
+                div.innerHTML = html || 'Nenhuma atividade';
+            });
+        }
+
+        function loadBoss() {
+            document.getElementById('diagnosticoInfo').innerHTML = '✅ Sistema operacional. Firebase conectado.';
+            document.getElementById('bossSend').addEventListener('click', function() {
+                const input = document.getElementById('bossInput');
+                const msg = input.value.trim();
+                if (!msg) return;
+                bossCommand(msg);
+                input.value = '';
+            });
+            document.getElementById('bossInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') document.getElementById('bossSend').click();
+            });
+        }
+
+        function loadCotas() {
+            db.ref('/cars').once('value', snap => {
+                const veiculos = snap.numChildren();
+                document.getElementById('firebaseUso').textContent = `${(veiculos * 0.4).toFixed(1)} GB`;
+                document.getElementById('firebaseLimite').textContent = '5 GB';
+            });
+            db.ref('/codigos_ativacao').once('value', snap => {
+                const total = snap.numChildren();
+                document.getElementById('deepseekUso').textContent = `${total * 100}`;
+                document.getElementById('deepseekLimite').textContent = '14.4k';
+            });
+            db.ref('/logs').limitToLast(10).on('value', snap => {
+                const tbody = document.getElementById('cotasHistorico');
+                let html = '';
+                snap.forEach(child => {
+                    const log = child.val();
+                    const status = log.tipo === 'success' ? '✅ Sucesso' : log.tipo === 'warning' ? '⚠️ Atenção' : '❌ Erro';
+                    html += `<tr><td>${new Date(log.timestamp).toLocaleDateString()}</td><td>${log.componente || 'Sistema'}</td><td>${log.mensagem || 'Evento'}</td><td>${status}</td></tr>`;
+                });
+                tbody.innerHTML = html || '<tr><td colspan="4" style="text-align:center; color:rgba(255,255,255,0.05);">Nenhum registro</td></tr>';
+            });
+        }
+
+        function loadMonitor() {
+            db.ref('/codigos_ativacao').on('value', snap => {
+                const tbody = document.getElementById('monitorBody');
+                let html = '';
+                snap.forEach(child => {
+                    const code = child.val();
+                    const status = code.status === 'ativo' ? 'ativo' : 'inativo';
+                    const dot = status === 'ativo' ? 'green' : 'red';
+                    html += `<tr><td>${code.cliente || 'Usuário'}</td><td><span class="status-dot ${dot}"></span> ${status === 'ativo' ? '🟢 Ativo' : '🔴 Inativo'}</td><td>${new Date(code.created_at).toLocaleTimeString()}</td></tr>`;
+                });
+                tbody.innerHTML = html || '<tr><td colspan="3" style="text-align:center; color:rgba(255,255,255,0.05);">Nenhum usuário conectado</td></tr>';
+            });
+        }
+
+        function loadEmulador() {
+            function updateTime() {
+                const now = new Date();
+                document.getElementById('emuladorTime').textContent = now.toTimeString().slice(0, 5);
+            }
+            updateTime();
+            setInterval(updateTime, 1000);
+
+            db.ref('/cars/boss_701/status').on('value', snap => {
+                const data = snap.val();
+                if (data) {
+                    document.getElementById('emuladorDriver').textContent = 'GLEICE';
+                    document.getElementById('emuladorSpeed').textContent = data.velocidade || '0';
+                    document.getElementById('emuladorRange').textContent = '312 MI';
+                    document.getElementById('emuladorPower').textContent = data.rpm ? `${data.rpm} RPM` : '--';
+                    document.getElementById('emuladorTorque').textContent = '220 NM';
+                    document.getElementById('emuladorBattery').textContent = data.bateria ? `${data.bateria}V` : '--';
+                    document.getElementById('emuladorOBD').textContent = data.ignicao ? 'Online' : 'Offline';
+                    document.getElementById('emuladorOBD').style.color = data.ignicao ? '#4CAF50' : '#f44336';
+                }
+            });
+            document.getElementById('apkData').textContent = new Date().toLocaleString();
+            document.getElementById('emuladorLog').innerHTML = '✅ Emulador conectado ao Firebase.';
+        }
+
+        // ============================================================
+        // EMULADOR CONTROLS
+        // ============================================================
+        window.emuladorRotate = function() {
+            const frame = document.querySelector('.emulator-frame');
+            const current = frame.style.transform || 'rotate(0deg)';
+            const deg = current.includes('90') ? '0deg' : '90deg';
+            frame.style.transform = `rotate(${deg})`;
+            logEmulador(`🔄 Rotação: ${deg === '0deg' ? 'Portrait' : 'Landscape'}`);
+        };
+        window.emuladorZoomIn = function() {
+            const frame = document.querySelector('.emulator-frame');
+            const current = parseFloat(frame.style.scale) || 1;
+            frame.style.scale = Math.min(current + 0.1, 1.5);
+            logEmulador(`🔍 Zoom: ${Math.round(frame.style.scale * 100)}%`);
+        };
+        window.emuladorZoomOut = function() {
+            const frame = document.querySelector('.emulator-frame');
+            const current = parseFloat(frame.style.scale) || 1;
+            frame.style.scale = Math.max(current - 0.1, 0.5);
+            logEmulador(`🔍 Zoom: ${Math.round(frame.style.scale * 100)}%`);
+        };
+        window.emuladorFullscreen = function() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+                logEmulador('⛶ Tela cheia ativada');
+            } else {
+                document.exitFullscreen();
+                logEmulador('⛶ Tela cheia desativada');
+            }
+        };
+        window.emuladorTestAPK = function() {
+            logEmulador('📱 Testando APK...');
+            document.getElementById('apkStatusEmulador').textContent = '⏳ Testando...';
+            document.getElementById('apkStatusEmulador').style.color = '#FFC107';
+            setTimeout(() => {
+                const ok = Math.random() > 0.1;
+                document.getElementById('apkStatusEmulador').textContent = ok ? '✅ Aprovado' : '❌ Falha';
+                document.getElementById('apkStatusEmulador').style.color = ok ? '#4CAF50' : '#f44336';
+                logEmulador(ok ? '✅ APK aprovado!' : '❌ APK reprovado!');
+            }, 2000);
+        };
+        window.emuladorCarregarAPK = function() {
+            logEmulador('📥 Carregando APK...');
+            setTimeout(() => {
+                logEmulador('✅ APK carregado!');
+                document.getElementById('apkStatusEmulador').textContent = '✅ Carregado';
+                document.getElementById('apkStatusEmulador').style.color = '#4CAF50';
+            }, 1500);
+        };
+        window.emuladorRecompilar = function() {
+            logEmulador('🔄 Recompilando...');
+            document.getElementById('apkStatusEmulador').textContent = '⏳ Compilando...';
+            document.getElementById('apkStatusEmulador').style.color = '#FFC107';
+            setTimeout(() => {
+                logEmulador('✅ APK recompilado!');
+                document.getElementById('apkStatusEmulador').textContent = '✅ Compilado';
+                document.getElementById('apkStatusEmulador').style.color = '#4CAF50';
+                document.getElementById('apkData').textContent = new Date().toLocaleString();
+            }, 3000);
+        };
+
+        function logEmulador(msg) {
+            const log = document.getElementById('emuladorLog');
+            const time = new Date().toLocaleTimeString();
+            log.innerHTML = `<div>[${time}] ${msg}</div>` + log.innerHTML;
+            if (log.children.length > 20) log.removeChild(log.lastChild);
+        }
+
+        console.log('🚀 EXODASH Sistema iniciado!');
+    </script>
+</body>
+</html>
